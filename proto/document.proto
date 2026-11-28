@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package documind;
+
+option java_multiple_files = true;
+option java_package = "com.documind.grpc";
+option java_outer_classname = "DocumentProto";
+
+// Shared gRPC contract between ingestion-service (client) and
+// extraction-service (server). Freeze this early - it is the Day-1
+// integration gate for M1 and M2.
+service ExtractionService {
+  // Synchronous call on the pipeline hot path; wrapped by a
+  // resilience4j circuit breaker on the ingestion side.
+  rpc Extract(DocumentRequest) returns (ExtractionResult);
+}
+
+message DocumentRequest {
+  string document_id   = 1;
+  string filename      = 2;
+  string content_type  = 3; // e.g. application/pdf
+  bytes  content       = 4; // raw document bytes
+}
+
+message ExtractionResult {
+  string           document_id   = 1;
+  ExtractionStatus status        = 2;
+  repeated Field   fields        = 3;
+  double           confidence    = 4; // overall confidence 0.0 - 1.0
+  string           model_version = 5; // SAP AI Core deployment / model id
+  string           message       = 6; // human-readable note or error
+}
+
+message Field {
+  string name       = 1;
+  string value      = 2;
+  double confidence = 3;
+}
+
+enum ExtractionStatus {
+  EXTRACTION_STATUS_UNSPECIFIED = 0;
+  EXTRACTED                     = 1;
+  FAILED                        = 2;
+  PENDING                       = 3; // used by the circuit-breaker fallback
+}
