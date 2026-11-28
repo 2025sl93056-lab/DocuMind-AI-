@@ -1,0 +1,48 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: posting-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/posting_db}
+    username: ${DB_USER:documind}
+    password: ${DB_PASSWORD:documind}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: posting-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        # Producer stamps com.documind.validation.DocValidated in the type header; map it
+        # onto this service's own DocValidated so the services stay decoupled.
+        spring.json.value.default.type: com.documind.posting.DocValidated
+        spring.json.use.type.headers: false
+    listener:
+      ack-mode: manual
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+      show-details: always
