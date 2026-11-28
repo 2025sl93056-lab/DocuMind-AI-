@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: extraction-config
+data:
+  AI_PROVIDER: "mock"
+  AI_MOCK: "true"
+  AI_MODEL: "documind-extractor-v1"
+  AI_BASE_URL: "https://api.groq.com/openai/v1"
+  AI_CONNECT_TIMEOUT_MS: "2000"
+  AI_READ_TIMEOUT_MS: "8000"
+  AI_RETRY_MAX_ATTEMPTS: "2"
+  AI_RETRY_BACKOFF_MS: "500"
+  AICORE_BASE_URL: ""
+  AICORE_RESOURCE_GROUP: "default"
+  AICORE_DEPLOYMENT_ID: ""
+  EXTRACTION_DB_HOST: "extraction-db"
+  EXTRACTION_DB_PORT: "5432"
+  EXTRACTION_DB: "extraction_db"
+  EXTRACTION_GRPC_PORT: "9090"

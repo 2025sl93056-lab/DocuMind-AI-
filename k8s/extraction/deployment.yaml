@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: extraction-service
+  labels:
+    app: extraction-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: extraction-service
+  template:
+    metadata:
+      labels:
+        app: extraction-service
+    spec:
+      containers:
+        - name: extraction-service
+          image: <DOCKERHUB_USERNAME>/extraction-service:1.0.0
+          ports:
+            - name: http
+              containerPort: 8081
+            - name: grpc
+              containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: extraction-config
+            - secretRef:
+                name: extraction-secret
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8081
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "384Mi"
+            limits:
+              cpu: "750m"
+              memory: "768Mi"
