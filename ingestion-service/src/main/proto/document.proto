@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package documind;
+
+option java_multiple_files = true;
+option java_package = "com.documind.grpc";
+option java_outer_classname = "DocumentProto";
+
+// Shared gRPC contract between ingestion-service (client) and
+// extraction-service (server). Kept in sync with /proto/document.proto.
+service ExtractionService {
+  rpc Extract(DocumentRequest) returns (ExtractionResult);
+}
+
+message DocumentRequest {
+  string document_id   = 1;
+  string filename      = 2;
+  string content_type  = 3;
+  bytes  content       = 4;
+}
+
+message ExtractionResult {
+  string           document_id   = 1;
+  ExtractionStatus status        = 2;
+  repeated Field   fields        = 3;
+  double           confidence    = 4;
+  string           model_version = 5;
+  string           message       = 6;
+}
+
+message Field {
+  string name       = 1;
+  string value      = 2;
+  double confidence = 3;
+}
+
+enum ExtractionStatus {
+  EXTRACTION_STATUS_UNSPECIFIED = 0;
+  EXTRACTED                     = 1;
+  FAILED                        = 2;
+  PENDING                       = 3;
+}
