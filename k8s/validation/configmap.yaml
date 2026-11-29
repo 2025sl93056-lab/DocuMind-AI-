@@ -1,0 +1,15 @@
+---
+# validation-service ConfigMap
+# Non-secret settings only.  DB credentials come from db-secret.
+# Services reach Kafka and each other by Kubernetes DNS name (Service Registry).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: validation-config
+  namespace: documind
+data:
+  VALIDATION_DB_HOST: "validation-db"
+  VALIDATION_DB_PORT: "5432"
+  VALIDATION_DB: "validation_db"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  KAFKA_TOPIC: "doc.validated"

@@ -1,0 +1,56 @@
+# ======================================================================
+# DocuMind AI — Canonical Dockerfile template (M4 — Platform Lead)
+#
+# Every service Dockerfile in this repository follows this two-stage
+# pattern.  Copy this file into <service>/ and adjust EXPOSE ports.
+#
+# Base-image rationale
+# --------------------
+# BUILD stage — maven:3.9-eclipse-temurin-21
+#   • Provides Maven 3.9 + Temurin JDK 21 in one image, matching the
+#     Java 21 language level declared in every service pom.xml.
+#   • Temurin (Eclipse) is the community replacement for Oracle JDK —
+#     free, long-term-supported, and identical at the bytecode level.
+#   • Running protoc (via protobuf-maven-plugin) requires the full JDK,
+#     so a JRE-only image cannot be used in this stage.
+#
+# RUNTIME stage — eclipse-temurin:21-jre-alpine
+#   • JRE only: no compiler, no javac, no Maven — smallest possible
+#     attack surface in production.
+#   • Alpine base cuts the final image size by ~200 MB vs. a Debian
+#     equivalent while remaining compatible with musl libc (glibc
+#     compat not needed for Spring Boot fat jars).
+#   • Runs as a non-root user (app:app) — principle of least privilege.
+#
+# Build result: a ~180 MB image (vs. ~600 MB for a build-tools-included
+# image), with no build secrets or source code shipped to production.
+# ======================================================================
+
+# syntax=docker/dockerfile:1
+
+# ---- Stage 1: Build ----
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+
+# Cache dependency resolution separately from source changes.
+# This layer is reused on subsequent builds as long as pom.xml is unchanged.
+COPY pom.xml .
+RUN mvn -q -B -DskipTests dependency:go-offline || true
+
+COPY src ./src
+RUN mvn -q -B -DskipTests package
+
+# ---- Stage 2: Runtime ----
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+# Non-root user: containers should not run as root.
+RUN addgroup -S app && adduser -S app -G app
+
+COPY --from=build /app/target/*.jar app.jar
+USER app
+
+# Adjust port(s) to match the service (8080 shown here as default).
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

@@ -1,12 +1,17 @@
 # ======================================================================
-# DocuMind AI - full local stack for development & testing.
-#   docker compose up --build
-# Brings up the 4 services, their PostgreSQL databases and RabbitMQ,
-# with health-based start order, a shared network and named volumes.
+# DocuMind AI — full local stack for development & integration testing.
 #
-# NOTE: service build contexts expect a Dockerfile in each
-# <service>/ directory. This is a skeleton - fill in the services as
-# the code lands. Values come from .env (copy from .env.example).
+#   cp .env.example .env     # fill in real values
+#   docker compose up --build
+#
+# Brings up:
+#   • 4 Spring Boot services (ingestion, extraction, validation, posting)
+#   • 4 PostgreSQL databases (one per service — database-per-service pattern)
+#   • Apache Kafka in KRaft mode (no ZooKeeper dependency)
+#
+# Health-based start order ensures infrastructure is ready before
+# application services start.  Values come from .env (see .env.example).
+# Named volumes persist data across restarts.
 # ======================================================================
 
 name: documind-ai
@@ -20,10 +25,15 @@ volumes:
   extraction-db-data:
   validation-db-data:
   posting-db-data:
+  kafka-data:
 
 services:
 
-  # ---------------------------------------------------------------- DBs
+  # ============================================================= Databases
+  # One PostgreSQL instance per service (database-per-service pattern).
+  # Health checks gate every dependent service so we never get
+  # "connection refused" races during startup.
+
   ingestion-db:
     image: postgres:16-alpine
     environment:
@@ -84,79 +94,166 @@ services:
       timeout: 5s
       retries: 5
 
-  # ----------------------------------------------------------- Message broker
-  rabbitmq:
-    image: rabbitmq:3.13-management-alpine
+  # =========================================================== Message broker
+  # Apache Kafka in KRaft mode — no ZooKeeper required.
+  # Single-node broker acting as both broker and controller.
+  # kafka-data volume ensures messages survive container restarts.
+
+  kafka:
+    image: apache/kafka:3.8.0
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
-    ports:
-      - "15672:15672"   # management UI
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Pre-create topics on startup (name:partitions:replication-factor)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
     networks: [documind-net]
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
-  # --------------------------------------------------------------- Services
-  ingestion-service:
-    build: ./ingestion-service
-    env_file: .env
-    ports:
-      - "${INGESTION_PORT}:8080"
+  # Create topics after Kafka is healthy so services don't race against
+  # auto-creation timing.  Runs once and exits (restart: on-failure).
+  kafka-init:
+    image: apache/kafka:3.8.0
     networks: [documind-net]
     depends_on:
-      ingestion-db: { condition: service_healthy }
-      extraction-service: { condition: service_started }
-      validation-service: { condition: service_started }
+      kafka:
+        condition: service_healthy
+    restart: on-failure
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create \
+          --if-not-exists --topic ${KAFKA_TOPIC} \
+          --partitions 3 --replication-factor 1 && \
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create \
+          --if-not-exists --topic ${KAFKA_DLT_TOPIC} \
+          --partitions 1 --replication-factor 1
+        echo "Topics created."
+
+  # ============================================================= Application services
+  # Start order: DB healthy → Kafka healthy → application service.
+  # Services reach each other by container name inside documind-net.
+
+  ingestion-service:
+    build:
+      context: ./ingestion-service
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ingestion-db:5432/${INGESTION_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      EXTRACTION_GRPC_HOST: extraction-service
+      EXTRACTION_GRPC_PORT: 9090
+      VALIDATION_SERVICE_URL: http://validation-service:8082
+    ports:
+      - "${INGESTION_PORT:-8080}:8080"
+    networks: [documind-net]
+    depends_on:
+      ingestion-db:
+        condition: service_healthy
+      extraction-service:
+        condition: service_healthy
+      validation-service:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 40s
 
   extraction-service:
-    build: ./extraction-service
+    build:
+      context: ./extraction-service
+      dockerfile: Dockerfile
     env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://extraction-db:5432/${EXTRACTION_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "${EXTRACTION_HTTP_PORT}:8081"
-      - "${EXTRACTION_GRPC_PORT}:9090"
+      - "${EXTRACTION_HTTP_PORT:-8081}:8081"
+      - "${EXTRACTION_GRPC_PORT:-9090}:9090"
     networks: [documind-net]
     depends_on:
-      extraction-db: { condition: service_healthy }
+      extraction-db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 40s
 
   validation-service:
-    build: ./validation-service
+    build:
+      context: ./validation-service
+      dockerfile: Dockerfile
     env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://validation-db:5432/${VALIDATION_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
     ports:
-      - "${VALIDATION_PORT}:8082"
+      - "${VALIDATION_PORT:-8082}:8082"
     networks: [documind-net]
     depends_on:
-      validation-db: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
+      validation-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 40s
 
   posting-service:
-    build: ./posting-service
+    build:
+      context: ./posting-service
+      dockerfile: Dockerfile
     env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://posting-db:5432/${POSTING_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+      KAFKA_GROUP_ID: ${KAFKA_GROUP_ID}
+      KAFKA_DLT_TOPIC: ${KAFKA_DLT_TOPIC}
     ports:
-      - "${POSTING_PORT}:8083"
+      - "${POSTING_PORT:-8083}:8083"
     networks: [documind-net]
     depends_on:
-      posting-db: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
+      posting-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 40s

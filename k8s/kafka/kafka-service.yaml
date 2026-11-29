@@ -1,0 +1,21 @@
+---
+# Kafka Service
+# Services reach Kafka by DNS name "kafka" within the documind namespace.
+# This is Kubernetes Service Registry in action: no hardcoded IPs needed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: documind
+  labels:
+    app: kafka
+spec:
+  selector:
+    app: kafka
+  ports:
+    - name: broker
+      port: 9092
+      targetPort: 9092
+    - name: controller
+      port: 9093
+      targetPort: 9093

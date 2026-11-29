@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service
+  namespace: documind
+  labels:
+    app: validation-service
+spec:
+  selector:
+    app: validation-service
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
