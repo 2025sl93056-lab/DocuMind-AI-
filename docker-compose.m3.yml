@@ -1,0 +1,102 @@
+# M3-local stack: Kafka (KRaft) + 2 PostgreSQL + validation-service + posting-service.
+# This is M3's slice for local integration testing; M4 owns the full-project compose.
+#   docker compose -f docker-compose.m3.yml up --build
+
+services:
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: m3-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # KRaft single-node: this broker is also the controller (no ZooKeeper).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  validation-db:
+    image: postgres:16-alpine
+    container_name: m3-validation-db
+    environment:
+      POSTGRES_DB: validation_db
+      POSTGRES_USER: documind
+      POSTGRES_PASSWORD: documind
+    ports:
+      - "5433:5432"
+    volumes:
+      - validation-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U documind -d validation_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  posting-db:
+    image: postgres:16-alpine
+    container_name: m3-posting-db
+    environment:
+      POSTGRES_DB: posting_db
+      POSTGRES_USER: documind
+      POSTGRES_PASSWORD: documind
+    ports:
+      - "5434:5432"
+    volumes:
+      - posting-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U documind -d posting_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  validation-service:
+    build: ./validation-service
+    container_name: m3-validation-service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:postgresql://validation-db:5432/validation_db
+      DB_USER: documind
+      DB_PASSWORD: documind
+      KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+      validation-db:
+        condition: service_healthy
+
+  posting-service:
+    build: ./posting-service
+    container_name: m3-posting-service
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:postgresql://posting-db:5432/posting_db
+      DB_USER: documind
+      DB_PASSWORD: documind
+      KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+      posting-db:
+        condition: service_healthy
+
+volumes:
+  kafka-data:
+  validation-db-data:
+  posting-db-data:

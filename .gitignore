@@ -1,3 +1,14 @@
+# Maven build output
+target/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Logs
+*.log
 # Build output
 target/
 *.class
