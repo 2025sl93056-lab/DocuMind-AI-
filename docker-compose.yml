@@ -1,0 +1,162 @@
+# ======================================================================
+# DocuMind AI - full local stack for development & testing.
+#   docker compose up --build
+# Brings up the 4 services, their PostgreSQL databases and RabbitMQ,
+# with health-based start order, a shared network and named volumes.
+#
+# NOTE: service build contexts expect a Dockerfile in each
+# <service>/ directory. This is a skeleton - fill in the services as
+# the code lands. Values come from .env (copy from .env.example).
+# ======================================================================
+
+name: documind-ai
+
+networks:
+  documind-net:
+    driver: bridge
+
+volumes:
+  ingestion-db-data:
+  extraction-db-data:
+  validation-db-data:
+  posting-db-data:
+
+services:
+
+  # ---------------------------------------------------------------- DBs
+  ingestion-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${INGESTION_DB}
+    volumes:
+      - ingestion-db-data:/var/lib/postgresql/data
+    networks: [documind-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${INGESTION_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  extraction-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${EXTRACTION_DB}
+    volumes:
+      - extraction-db-data:/var/lib/postgresql/data
+    networks: [documind-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${EXTRACTION_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  validation-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${VALIDATION_DB}
+    volumes:
+      - validation-db-data:/var/lib/postgresql/data
+    networks: [documind-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${VALIDATION_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  posting-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTING_DB}
+    volumes:
+      - posting-db-data:/var/lib/postgresql/data
+    networks: [documind-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTING_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------- Message broker
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    ports:
+      - "15672:15672"   # management UI
+    networks: [documind-net]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --------------------------------------------------------------- Services
+  ingestion-service:
+    build: ./ingestion-service
+    env_file: .env
+    ports:
+      - "${INGESTION_PORT}:8080"
+    networks: [documind-net]
+    depends_on:
+      ingestion-db: { condition: service_healthy }
+      extraction-service: { condition: service_started }
+      validation-service: { condition: service_started }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  extraction-service:
+    build: ./extraction-service
+    env_file: .env
+    ports:
+      - "${EXTRACTION_HTTP_PORT}:8081"
+      - "${EXTRACTION_GRPC_PORT}:9090"
+    networks: [documind-net]
+    depends_on:
+      extraction-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  validation-service:
+    build: ./validation-service
+    env_file: .env
+    ports:
+      - "${VALIDATION_PORT}:8082"
+    networks: [documind-net]
+    depends_on:
+      validation-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  posting-service:
+    build: ./posting-service
+    env_file: .env
+    ports:
+      - "${POSTING_PORT}:8083"
+    networks: [documind-net]
+    depends_on:
+      posting-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5

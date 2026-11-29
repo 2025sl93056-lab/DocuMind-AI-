@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingestion-config
+data:
+  INGESTION_DB_HOST: "ingestion-db"
+  INGESTION_DB_PORT: "5432"
+  INGESTION_DB: "ingestion_db"
+  EXTRACTION_GRPC_HOST: "extraction-service"
+  EXTRACTION_GRPC_PORT: "9090"
+  VALIDATION_SERVICE_URL: "http://validation-service:8082"

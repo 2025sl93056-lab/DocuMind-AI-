@@ -9,3 +9,23 @@ target/
 
 # Logs
 *.log
+# Build output
+target/
+*.class
+*.jar
+*.war
+
+# Environment / secrets — NEVER commit
+.env
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# macOS
+.DS_Store
+
+# Maven wrapper
+!.mvn/wrapper/maven-wrapper.jar

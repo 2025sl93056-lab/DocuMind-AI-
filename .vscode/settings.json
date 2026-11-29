@@ -1,0 +1,4 @@
+{
+  "java.configuration.maven.userSettings": "${workspaceFolder}/settings.xml",
+  "maven.settingsFile": "${workspaceFolder}/settings.xml"
+}
