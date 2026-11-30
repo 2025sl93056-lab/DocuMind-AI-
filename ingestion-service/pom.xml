@@ -19,8 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
-        <grpc.version>1.58.0</grpc.version>
-        <protobuf.version>3.24.0</protobuf.version>
+        <grpc.version>1.62.2</grpc.version>
+        <protobuf.version>3.25.1</protobuf.version>
         <grpc-spring.version>3.1.0.RELEASE</grpc-spring.version>
         <resilience4j.version>2.1.0</resilience4j.version>
     </properties>
@@ -54,6 +54,12 @@
             <groupId>net.devh</groupId>
             <artifactId>grpc-client-spring-boot-starter</artifactId>
             <version>${grpc-spring.version}</version>
+        </dependency>
+        <!-- Netty transport required by the gRPC client channel factory -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+            <version>${grpc.version}</version>
         </dependency>
         <dependency>
             <groupId>io.grpc</groupId>

@@ -213,6 +213,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_TOPIC: ${KAFKA_TOPIC}
+      SERVER_PORT: "8082"
     ports:
       - "${VALIDATION_PORT:-8082}:8082"
     networks: [documind-net]
@@ -241,6 +242,7 @@ services:
       KAFKA_TOPIC: ${KAFKA_TOPIC}
       KAFKA_GROUP_ID: ${KAFKA_GROUP_ID}
       KAFKA_DLT_TOPIC: ${KAFKA_DLT_TOPIC}
+      SERVER_PORT: "8083"
     ports:
       - "${POSTING_PORT:-8083}:8083"
     networks: [documind-net]
