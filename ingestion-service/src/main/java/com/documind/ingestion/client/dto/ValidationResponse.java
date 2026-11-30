@@ -1,5 +1,8 @@
 package com.documind.ingestion.client.dto;
 
-import java.util.List;
+public record ValidationResponse(String documentId, String outcome, String errors) {
 
-public record ValidationResponse(boolean valid, List<String> errors) {}
+    public boolean passed() {
+        return "PASS".equalsIgnoreCase(outcome);
+    }
+}

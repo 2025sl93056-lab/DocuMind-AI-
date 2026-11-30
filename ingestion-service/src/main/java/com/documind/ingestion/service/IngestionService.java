@@ -20,9 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class IngestionService {
@@ -85,23 +85,21 @@ public class IngestionService {
         log.info("Document {} → EXTRACTED", documentId);
 
         // --- Step 2: REST validation ---
-        List<Map<String, Object>> fields = result.getFieldsList().stream()
-                .map(f -> Map.<String, Object>of(
-                        "name", f.getName(),
-                        "value", f.getValue(),
-                        "confidence", f.getConfidence()))
-                .toList();
+        // Build flat map: fieldName -> fieldValue (matches M3's ValidateRequest contract)
+        Map<String, Object> fields = result.getFieldsList().stream()
+                .collect(Collectors.toMap(
+                        f -> f.getName(),
+                        f -> f.getValue()));
 
         try {
             ValidationResponse validation = validationClient.validate(
                     new ValidationRequest(doc.getId().toString(), fields));
 
-            if (validation.valid()) {
+            if (validation.passed()) {
                 updateStatus(doc, DocumentStatus.VALIDATED, null);
                 log.info("Document {} → VALIDATED", documentId);
             } else {
-                updateStatus(doc, DocumentStatus.VALIDATION_FAILED,
-                        String.join("; ", validation.errors()));
+                updateStatus(doc, DocumentStatus.VALIDATION_FAILED, validation.errors());
                 log.warn("Document {} → VALIDATION_FAILED", documentId);
             }
         } catch (Exception e) {
