@@ -1,0 +1,13 @@
+---
+# PVC — Kafka broker storage
+# Messages survive pod restarts (K8s-8).  2 Gi covers demo/dev volumes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-pvc
+  namespace: documind
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi

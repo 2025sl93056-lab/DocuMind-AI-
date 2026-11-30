@@ -1,0 +1,55 @@
+# ======================================================================
+# DocuMind AI — Kustomize root overlay
+# Apply the entire platform with one command:
+#   kubectl apply -k k8s/
+#
+# Resources are ordered so that the Namespace and infrastructure
+# (Secrets, ConfigMaps, PVCs) are created before workloads.
+# ======================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: documind
+
+resources:
+  # 1. Namespace first
+  - namespace.yaml
+
+  # 2. Shared secrets & configmaps
+  - secrets.example.yaml
+
+  # 3. Persistent storage (PVCs for all 4 DBs + Kafka)
+  - postgres/ingestion-db-pvc.yaml
+  - postgres/extraction-db-pvc.yaml
+  - postgres/validation-db-pvc.yaml
+  - postgres/posting-db-pvc.yaml
+  - kafka/kafka-pvc.yaml
+
+  # 4. Infrastructure workloads
+  - postgres/ingestion-db-deployment.yaml
+  - postgres/ingestion-db-service.yaml
+  - postgres/extraction-db-deployment.yaml
+  - postgres/extraction-db-service.yaml
+  - postgres/validation-db-deployment.yaml
+  - postgres/validation-db-service.yaml
+  - postgres/posting-db-deployment.yaml
+  - postgres/posting-db-service.yaml
+  - kafka/kafka-deployment.yaml
+  - kafka/kafka-service.yaml
+
+  # 5. Application services
+  - ingestion/configmap.yaml
+  - ingestion/secret.example.yaml
+  - ingestion/deployment.yaml
+  - ingestion/service.yaml
+  - ingestion/ingress.yaml
+  - extraction/configmap.yaml
+  - extraction/secret.example.yaml
+  - extraction/deployment.yaml
+  - extraction/service.yaml
+  - validation/configmap.yaml
+  - validation/deployment.yaml
+  - validation/service.yaml
+  - posting/configmap.yaml
+  - posting/deployment.yaml
+  - posting/service.yaml

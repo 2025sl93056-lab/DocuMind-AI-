@@ -1,0 +1,15 @@
+---
+# posting-service ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: posting-config
+  namespace: documind
+data:
+  POSTING_DB_HOST: "posting-db"
+  POSTING_DB_PORT: "5432"
+  POSTING_DB: "posting_db"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  KAFKA_TOPIC: "doc.validated"
+  KAFKA_GROUP_ID: "posting-service-group"
+  KAFKA_DLT_TOPIC: "doc.validated-dlt"
