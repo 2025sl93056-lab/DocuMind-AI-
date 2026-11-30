@@ -1,0 +1,24 @@
+VENDOR   : TechSupplies Ltd.
+INVOICE# : INV-2026-00847
+DATE     : 2026-11-28
+DUE DATE : 2026-12-28
+CURRENCY : USD
+
+BILL TO:
+  Aryan Kumar Singh
+  BITS Pilani WILP
+  Bangalore Campus
+
+LINE ITEMS:
+  1. Cloud Infrastructure Services  - Qty: 1  - Unit Price: 2500.00  - Total: 2500.00
+  2. Developer Licenses x5          - Qty: 5  - Unit Price:  199.00  - Total:  995.00
+  3. Support & Maintenance          - Qty: 1  - Unit Price:  300.00  - Total:  300.00
+
+SUBTOTAL : 3795.00
+TAX (18%) :  683.10
+TOTAL DUE: 4478.10
+
+PAYMENT METHOD: Bank Transfer
+BANK: HDFC Bank, Account: 50200012345678, IFSC: HDFC0001234
+
+NOTES: Please quote invoice number on payment. Net 30 terms apply.
