@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: extraction-service
+  namespace: documind
   labels:
     app: extraction-service
 spec:
@@ -16,7 +17,8 @@ spec:
     spec:
       containers:
         - name: extraction-service
-          image: <DOCKERHUB_USERNAME>/extraction-service:1.0.0
+          image: 2025sl93039/extraction-service:1.0.0
+          imagePullPolicy: Never
           ports:
             - name: http
               containerPort: 8081
@@ -27,6 +29,19 @@ spec:
                 name: extraction-config
             - secretRef:
                 name: extraction-secret
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://extraction-db:5432/extraction_db
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_PASSWORD
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness

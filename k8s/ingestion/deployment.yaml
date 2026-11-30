@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ingestion-service
+  namespace: documind
   labels:
     app: ingestion-service
 spec:
@@ -16,7 +17,8 @@ spec:
     spec:
       containers:
         - name: ingestion-service
-          image: <DOCKERHUB_USERNAME>/ingestion-service:1.0.0
+          image: 2025sl93039/ingestion-service:1.0.0
+          imagePullPolicy: Never
           ports:
             - name: http
               containerPort: 8080
@@ -25,6 +27,19 @@ spec:
                 name: ingestion-config
             - secretRef:
                 name: ingestion-secret
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://ingestion-db:5432/ingestion_db
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_PASSWORD
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
