@@ -1,0 +1,31 @@
+ACME SUPPLIES GMBH
+Industriestrasse 42, 69115 Heidelberg, Germany
+VAT: DE123456789
+
+INVOICE
+
+Invoice Number:   INV-2026-0001
+Invoice Date:     2026-11-20
+Due Date:         2026-12-20
+
+Bill To:
+  DocuMind AI Test Tenant
+  Procurement Department
+  Walldorf, Germany
+
+Purchase Order:   PO-88123
+
+Line Items:
+  1x  Enterprise Support Plan (annual)        1000.00 EUR
+  5x  Developer Seat                            250.00 EUR
+  --------------------------------------------------------
+  Subtotal                                     1050.00 EUR
+  VAT (19%)                                      199.50 EUR
+  --------------------------------------------------------
+  Total Amount                                 1250.00 EUR
+
+Currency:         EUR
+Payment Terms:    Net 30
+IBAN:             DE89 3704 0044 0532 0130 00
+
+Thank you for your business.
