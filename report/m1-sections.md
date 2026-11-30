@@ -139,7 +139,7 @@ curl -s http://localhost:8080/actuator/health | jq '.components.circuitBreakers'
 # → extractionService: { "state": "CLOSED", ... }
 ```
 
-**[Screenshot 1 — healthy pipeline, status POSTED, breaker CLOSED]**
+![Screenshot 1 — healthy pipeline, breaker CLOSED](screenshots/S1%2030-11-2026%20at%2016.15.43.png)
 
 ---
 
@@ -153,7 +153,7 @@ docker compose stop extraction-service
 # kubectl scale deploy/extraction-service --replicas=0 -n documind
 ```
 
-**[Screenshot 2 — extraction-service container stopped]**
+![Screenshot 2 — extraction-service container stopped](screenshots/s2.png)
 
 ---
 
@@ -187,7 +187,7 @@ curl -s http://localhost:8080/actuator/health | jq '.components.circuitBreakers'
 # → extractionService: { "state": "OPEN", ... }
 ```
 
-**[Screenshot 3 — loop output showing EXTRACTION_PENDING, breaker state OPEN]**
+![Screenshot 3 — loop output showing EXTRACTION_PENDING, breaker state OPEN](screenshots/s3.png)
 
 ---
 
@@ -201,7 +201,7 @@ docker compose start extraction-service
 # Kubernetes: kubectl scale deploy/extraction-service --replicas=1 -n documind
 ```
 
-**[Screenshot 4 — extraction-service restarted]**
+![Screenshot 4 — extraction-service restarted](screenshots/s4.png)
 
 ---
 
@@ -223,7 +223,7 @@ curl -s http://localhost:8080/actuator/health | jq '.components.circuitBreakers'
 # → extractionService: { "state": "CLOSED", "failureRate": "0.0%" }
 ```
 
-**[Screenshot 5 — 3 successful trial calls, breaker state transitions HALF_OPEN → CLOSED]**
+![Screenshot 5 — 3 successful trial calls, breaker state transitions HALF_OPEN → CLOSED](screenshots/s5.png)
 
 ---
 
@@ -237,7 +237,7 @@ curl -s http://localhost:8080/documents/$ID | jq .status
 # → "POSTED"
 ```
 
-**[Screenshot 6 — status POSTED, full pipeline resumed]**
+![Screenshot 6 — status POSTED, full pipeline resumed](screenshots/s6.png)
 
 ---
 
