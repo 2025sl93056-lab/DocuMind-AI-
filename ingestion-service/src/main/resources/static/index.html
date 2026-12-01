@@ -61,10 +61,13 @@
     <textarea id="text" placeholder="VENDOR : TechSupplies Ltd.&#10;INVOICE# : INV-2026-00847&#10;TOTAL DUE: 4478.10&#10;CURRENCY : USD"></textarea>
     <div class="sep">— or —</div>
     <label for="file">Choose a file</label>
-    <input id="file" type="file" />
+    <div class="row">
+      <input id="file" type="file" />
+      <button id="clear" type="button" style="background:#334155;color:var(--text)">Clear file</button>
+    </div>
     <div class="row">
       <button id="go">Upload &amp; process</button>
-      <span class="hint">Posts to <code>/documents</code>, then polls status until done.</span>
+      <span class="hint" id="srcHint">Pasted text is used first; a file is used only when the box is empty.</span>
     </div>
   </div>
 
@@ -152,10 +155,10 @@ $("go").addEventListener("click", async () => {
     const fd = new FormData();
     const file = $("file").files[0];
     const text = $("text").value.trim();
-    if (file) {
-      fd.append("file", file);
-    } else if (text) {
+    if (text) {
       fd.append("file", new Blob([text], { type: "text/plain" }), "pasted.txt");
+    } else if (file) {
+      fd.append("file", file);
     } else {
       alert("Paste some text or choose a file first."); btn.disabled = false; return;
     }
@@ -172,6 +175,8 @@ $("go").addEventListener("click", async () => {
     btn.disabled = false;
   }
 });
+
+$("clear").addEventListener("click", () => { $("file").value = ""; });
 </script>
 </body>
 </html>
