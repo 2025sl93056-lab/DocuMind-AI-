@@ -38,7 +38,7 @@ spec:
             - name: KAFKA_PROCESS_ROLES
               value: broker,controller
             - name: KAFKA_CONTROLLER_QUORUM_VOTERS
-              value: 1@kafka:9093
+              value: 1@localhost:9093
             - name: KAFKA_CONTROLLER_LISTENER_NAMES
               value: CONTROLLER
             - name: KAFKA_LISTENERS
@@ -63,22 +63,18 @@ spec:
             - name: data
               mountPath: /var/lib/kafka/data
           readinessProbe:
-            exec:
-              command:
-                - /bin/bash
-                - -c
-                - /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
-            initialDelaySeconds: 20
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 30
             periodSeconds: 10
-            failureThreshold: 6
+            timeoutSeconds: 5
+            failureThreshold: 10
           livenessProbe:
-            exec:
-              command:
-                - /bin/bash
-                - -c
-                - /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
-            initialDelaySeconds: 40
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 60
             periodSeconds: 20
+            timeoutSeconds: 5
           resources:
             requests:
               cpu: "250m"

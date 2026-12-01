@@ -18,7 +18,8 @@ spec:
     spec:
       containers:
         - name: posting-service
-          image: <DOCKERHUB_USERNAME>/posting-service:1.0.0
+          image: 2025sl93039/posting-service:1.0.0
+          imagePullPolicy: Never
           ports:
             - name: http
               containerPort: 8083
