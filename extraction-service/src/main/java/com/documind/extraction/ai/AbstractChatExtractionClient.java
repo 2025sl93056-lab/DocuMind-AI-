@@ -100,13 +100,13 @@ public abstract class AbstractChatExtractionClient implements AiExtractionClient
             if (arr.isArray()) {
                 for (JsonNode f : arr) {
                     fields.add(new ExtractedField(
-                            f.path("name").asText(""),
+                            canonicalFieldName(f.path("name").asText("")),
                             f.path("value").asText(""),
                             f.path("confidence").asDouble(0.0)));
                 }
             } else {
                 parsed.fields().forEachRemaining(e ->
-                        fields.add(new ExtractedField(e.getKey(), e.getValue().asText(""), 0.8)));
+                        fields.add(new ExtractedField(canonicalFieldName(e.getKey()), e.getValue().asText(""), 0.8)));
             }
             double confidence = parsed.path("confidence").asDouble(0.8);
             return new ExtractionOutcome(fields, confidence, props.model());
@@ -134,5 +134,36 @@ public abstract class AbstractChatExtractionClient implements AiExtractionClient
             }
         }
         return s.trim();
+    }
+
+    /**
+     * Map a model-returned field name onto the canonical key the validator requires.
+     * Real LLMs vary casing and wording run-to-run (e.g. "Vendor", "TotalDue",
+     * "invoice_no"), so we normalise here — the service's job is to emit a stable
+     * contract regardless of provider quirks. Unknown names are passed through unchanged.
+     */
+    protected static String canonicalFieldName(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String k = raw.toLowerCase().replaceAll("[^a-z0-9]", "");
+        switch (k) {
+            case "vendor": case "vendorname": case "supplier": case "seller":
+            case "company": case "companyname": case "billedby": case "from":
+                return "vendor";
+            case "invoicenumber": case "invoiceno": case "invoicenum": case "invoice":
+            case "invoiceid": case "number": case "billnumber":
+                return "invoiceNumber";
+            case "amount": case "total": case "totaldue": case "totalamount":
+            case "grandtotal": case "amountdue": case "invoicetotal": case "balancedue":
+            case "totalamountdue": case "duetotal":
+                return "amount";
+            case "currency": case "curr":
+                return "currency";
+            case "invoicedate": case "date": case "issuedate": case "billdate":
+                return "invoiceDate";
+            default:
+                return raw;
+        }
     }
 }
