@@ -8,6 +8,10 @@ metadata:
   name: validation-config
   namespace: documind
 data:
+  # Bind Spring's server.port to the port the Deployment, probes and Service target (8082).
+  # Without this, the service falls back to application.yml's default (8081) and the
+  # readiness/liveness probes on 8082 never pass → the pod never becomes Ready.
+  SERVER_PORT: "8082"
   VALIDATION_DB_HOST: "validation-db"
   VALIDATION_DB_PORT: "5432"
   VALIDATION_DB: "validation_db"
