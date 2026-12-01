@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DocuMind AI — Workflow Diagram</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  body { background:#ffffff; color:#0f172a; font-family:-apple-system,Segoe UI,Roboto,sans-serif; padding:28px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:#64748b; margin:0 0 24px; }
+  h2 { font-size:16px; color:#0369a1; margin:28px 0 8px; }
+  .diagram { border:1px solid #e2e8f0; border-radius:12px; padding:18px; background:#f8fafc; }
+</style>
+</head>
+<body>
+  <h1>DocuMind AI — End-to-End Workflow</h1>
+  <p class="sub">Four microservices · REST + gRPC + Kafka · with every decision branch</p>
+
+  <h2>Pipeline flow (with conditions)</h2>
+  <div class="diagram">
+  <pre class="mermaid">
+flowchart TD
+  A(["Client uploads a document"]) --> B["ingestion-service — POST /documents<br/>save status RECEIVED, return 202 Accepted (async pipeline starts)"]
+  B --> C["ingestion → extraction<br/>gRPC Extract() — circuit breaker + per-call deadline"]
+  C --> CB{"Circuit OPEN, deadline exceeded,<br/>or call failed?"}
+  CB -- "yes" --> PEND["Fallback → status = EXTRACTION_PENDING<br/>(pipeline stops; retried later)"]:::bad
+  CB -- "no" --> X["extraction-service → AI provider<br/>mock / SAP AI Core / OpenAI-compatible — timeout + retry"]
+  X --> XP["parse → strip code fences → normalize field names<br/>persist extraction_record"]
+  XP --> XOK{"extraction succeeded?"}
+  XOK -- "no" --> PEND
+  XOK -- "yes" --> EXTR["status = EXTRACTED"]:::ok
+  EXTR --> V["ingestion → validation<br/>REST POST /validate {fields}"]
+  V --> VR{"rules pass?<br/>vendor + invoiceNumber + positive amount"}
+  VR -- "no" --> VFAIL["validation saves FAIL → status = VALIDATION_FAILED<br/>(nothing published)"]:::bad
+  VR -- "yes" --> VPASS["validation saves PASS → publishes event → status = VALIDATED"]:::ok
+  VPASS --> KQ[("Kafka topic<br/>doc.validated")]
+  KQ --> P["posting-service consumes<br/>consumer group, manual ack = at-least-once"]
+  P --> POK{"record written OK?"}
+  POK -- "yes" --> POST["write posting record → commit offset<br/>(final state: POSTED)"]:::ok
+  POK -- "no — after 3 attempts" --> DLT[("Dead-letter topic<br/>doc.validated-dlt")]:::bad
+  POST --> G(["GET /postings/{id} returns the final record"])
+
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#064e3b;
+  classDef bad fill:#fee2e2,stroke:#dc2626,color:#7f1d1d;
+  </pre>
+  </div>
+
+  <h2>Sequence (who calls whom)</h2>
+  <div class="diagram">
+  <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as Client
+  participant I as ingestion-service
+  participant X as extraction-service
+  participant AI as AI provider
+  participant V as validation-service
+  participant K as Kafka doc.validated
+  participant P as posting-service
+
+  U->>I: POST /documents (REST, multipart file)
+  I-->>U: 202 Accepted, status RECEIVED
+  Note over I: async pipeline begins
+  I->>X: gRPC Extract, with circuit breaker and deadline
+  alt circuit OPEN, deadline exceeded, or failure
+    X--xI: no usable result
+    Note over I: fallback, status EXTRACTION_PENDING, stop
+  else call succeeds
+    X->>AI: chat completion, with timeout and retry
+    AI-->>X: JSON fields
+    Note over X: strip fences, normalize names, persist extraction_record
+    X-->>I: ExtractionResult EXTRACTED with fields
+    Note over I: status EXTRACTED
+    I->>V: POST /validate with fields (REST)
+    alt rules fail
+      V-->>I: outcome FAIL with errors
+      Note over I: status VALIDATION_FAILED, nothing published
+    else rules pass
+      V->>K: publish doc.validated (async)
+      V-->>I: outcome PASS
+      Note over I: status VALIDATED
+      K->>P: deliver doc.validated
+      alt processing fails 3x
+        P->>K: route to doc.validated-dlt
+      else success
+        Note over P: write posting record, ack offset, POSTED
+      end
+    end
+  end
+  U->>P: GET /postings by id
+  P-->>U: final posted record
+  </pre>
+  </div>
+
+  <script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { useMaxWidth: false } });</script>
+</body>
+</html>

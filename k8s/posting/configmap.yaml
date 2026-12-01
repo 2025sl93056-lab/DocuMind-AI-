@@ -6,6 +6,10 @@ metadata:
   name: posting-config
   namespace: documind
 data:
+  # Bind Spring's server.port to the port the Deployment, probes and Service target (8083).
+  # Without this, the service falls back to application.yml's default (8082) and the
+  # readiness/liveness probes on 8083 never pass → the pod never becomes Ready.
+  SERVER_PORT: "8083"
   POSTING_DB_HOST: "posting-db"
   POSTING_DB_PORT: "5432"
   POSTING_DB: "posting_db"
