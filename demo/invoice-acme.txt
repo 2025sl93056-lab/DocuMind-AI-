@@ -1,0 +1,19 @@
+INVOICE
+
+VENDOR    : Acme Supplies GmbH
+INVOICE#  : INV-2026-01199
+DATE      : 2026-11-27
+CURRENCY  : EUR
+
+BILL TO   : DocuMind AI Pvt Ltd
+
+LINE ITEMS:
+  1. Office chairs x10      - 2500.00
+  2. Standing desks x4      - 1800.00
+  3. Delivery               -  200.00
+
+SUBTOTAL  : 4500.00
+TAX (19%) :  855.00
+TOTAL DUE : 5355.00
+
+PAYMENT TERMS: Net 30
