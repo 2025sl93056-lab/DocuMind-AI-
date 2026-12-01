@@ -1,0 +1,9 @@
+Meeting notes — 27 Nov 2026
+
+Discussed the Q4 roadmap and the migration to Kubernetes.
+Action items:
+  - Ravi to finish the Kafka consumer group config
+  - Priya to review the circuit-breaker thresholds
+  - Next sync on Friday
+
+No budget figures finalised yet.
