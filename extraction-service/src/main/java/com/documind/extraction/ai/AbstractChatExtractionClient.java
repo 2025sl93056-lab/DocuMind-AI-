@@ -59,8 +59,13 @@ public abstract class AbstractChatExtractionClient implements AiExtractionClient
         try {
             Map<String, Object> system = Map.of(
                     "role", "system",
-                    "content", "You are a document field extraction engine. Return ONLY compact JSON of the form "
-                            + "{\"fields\":[{\"name\":\"...\",\"value\":\"...\",\"confidence\":0.0}],\"confidence\":0.0}. No prose.");
+                    "content", "You are an invoice field extraction engine. Return ONLY a raw JSON object "
+                            + "(no markdown, no code fences, no prose) of the exact form "
+                            + "{\"fields\":[{\"name\":\"...\",\"value\":\"...\",\"confidence\":0.0}],\"confidence\":0.0}. "
+                            + "Use these EXACT field names, which the downstream validator requires: "
+                            + "vendor, invoiceNumber, amount, currency, invoiceDate. "
+                            + "'amount' must be the numeric grand total as a plain number "
+                            + "(no currency symbol, no thousands separators).");
             Map<String, Object> user = Map.of(
                     "role", "user",
                     "content", "Extract the key business fields from this document.\nFilename: " + filename
@@ -80,6 +85,7 @@ public abstract class AbstractChatExtractionClient implements AiExtractionClient
             JsonNode root = mapper.readTree(responseBody);
             JsonNode contentNode = root.path("choices").path(0).path("message").path("content");
             String content = contentNode.isMissingNode() ? responseBody : contentNode.asText();
+            content = stripCodeFences(content);
 
             JsonNode parsed;
             try {
@@ -107,5 +113,26 @@ public abstract class AbstractChatExtractionClient implements AiExtractionClient
         } catch (Exception e) {
             throw new RuntimeException("Failed to parse AI response: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Some models wrap JSON in a ```json ... ``` markdown fence despite instructions.
+     * Strip a leading/trailing fence so the content parses as JSON.
+     */
+    protected static String stripCodeFences(String content) {
+        if (content == null) {
+            return "";
+        }
+        String s = content.trim();
+        if (s.startsWith("```")) {
+            int firstNl = s.indexOf('\n');
+            if (firstNl >= 0) {
+                s = s.substring(firstNl + 1); // drop ``` or ```json line
+            }
+            if (s.endsWith("```")) {
+                s = s.substring(0, s.length() - 3);
+            }
+        }
+        return s.trim();
     }
 }
