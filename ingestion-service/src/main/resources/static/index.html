@@ -8,6 +8,7 @@
   :root {
     --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#e2e8f0;
     --line:#334155; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --rest:#38bdf8; --grpc:#a78bfa; --kafka:#f59e0b;
   }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -15,7 +16,7 @@
   header { padding:24px 20px; border-bottom:1px solid var(--line); }
   h1 { margin:0; font-size:20px; }
   header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
-  main { max-width:860px; margin:0 auto; padding:24px 20px; }
+  main { max-width:960px; margin:0 auto; padding:24px 20px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
           padding:20px; margin-bottom:20px; }
   .card h2 { margin:0 0 14px; font-size:15px; font-weight:600; color:var(--accent); }
@@ -32,12 +33,51 @@
   .sep { text-align:center; color:var(--muted); font-size:12px; margin:10px 0; }
   .pill { display:inline-block; padding:3px 12px; border-radius:999px; font-size:12px;
           font-weight:600; border:1px solid var(--line); }
-  .steps { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 14px; }
-  .step { font-size:12px; padding:4px 10px; border-radius:6px; background:#0b1220;
-          border:1px solid var(--line); color:var(--muted); }
-  .step.active { color:var(--text); border-color:var(--accent); }
-  .step.done { color:var(--ok); border-color:var(--ok); }
-  .step.bad { color:var(--bad); border-color:var(--bad); }
+
+  /* ---- Live pipeline flow ---- */
+  .flow { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0 18px; }
+  .node { flex:1 1 150px; min-width:150px; background:#0b1220; border:1px solid var(--line);
+          border-radius:10px; padding:12px 12px 12px; position:relative; transition:all .25s; }
+  .node .svc { font-size:13px; font-weight:600; display:flex; align-items:center; gap:7px; padding-right:40px; }
+  .node .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); flex:none; }
+  .node .sub { font-size:11px; color:var(--muted); margin-top:3px; }
+  .node .db  { font-size:10px; color:var(--muted); margin-top:8px; border-top:1px dashed var(--line);
+               padding-top:6px; font-family:ui-monospace,Menlo,monospace; }
+  .node .t   { position:absolute; top:11px; right:11px; font-size:10px; color:var(--muted);
+               font-family:ui-monospace,Menlo,monospace; }
+  .node .mark{ position:absolute; top:11px; right:11px; font-weight:700; display:none; }
+  .node.active { border-color:var(--accent); animation:pulse 1.1s ease-in-out infinite; }
+  .node.active .dot { background:var(--accent); }
+  .node.done   { border-color:var(--ok); }
+  .node.done .dot { background:var(--ok); }
+  .node.done .t { display:none; }
+  .node.done .mark { display:inline; color:var(--ok); }
+  .node.done .mark::after { content:"✓"; }
+  .node.fail   { border-color:var(--bad); }
+  .node.fail .dot { background:var(--bad); }
+  .node.fail .t { display:none; }
+  .node.fail .mark { display:inline; color:var(--bad); }
+  .node.fail .mark::after { content:"✕"; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 2px rgba(56,189,248,.15)} 50%{box-shadow:0 0 0 5px rgba(56,189,248,.35)} }
+
+  .arrow { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; width:74px; color:var(--muted); }
+  .arrow .proto { font-size:10px; font-weight:700; letter-spacing:.3px; }
+  .arrow .line  { font-size:16px; line-height:1; }
+  .arrow.rest .proto, .arrow.rest .line { color:var(--rest); }
+  .arrow.grpc .proto, .arrow.grpc .line { color:var(--grpc); }
+  .arrow.kafka .proto,.arrow.kafka .line{ color:var(--kafka); }
+  .arrow.dim { opacity:.3; }
+
+  .legend { font-size:11px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+  .legend b.rest{color:var(--rest)} .legend b.grpc{color:var(--grpc)} .legend b.kafka{color:var(--kafka)}
+
+  #log { margin-top:14px; background:#0b1220; border:1px solid var(--line); border-radius:8px;
+         padding:10px 12px; font-family:ui-monospace,Menlo,monospace; font-size:12px; max-height:200px; overflow:auto; }
+  #log div { padding:2px 0; color:var(--muted); }
+  #log div b { color:var(--text); }
+  #log .lerr b { color:var(--bad); }
+  #log .lok  b { color:var(--ok); }
+
   table { width:100%; border-collapse:collapse; margin-top:8px; }
   td,th { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:13px; }
   th { color:var(--muted); font-weight:600; }
@@ -50,8 +90,7 @@
 <body>
 <header>
   <h1>DocuMind AI — Test Console</h1>
-  <p>Upload a document and watch it flow through the pipeline:
-     ingestion → <b>extraction</b> (gRPC) → <b>validation</b> (REST) → <b>posting</b> (Kafka).</p>
+  <p>Submit a document and watch it flow through the four services in real time.</p>
 </header>
 
 <main>
@@ -72,16 +111,50 @@
   </div>
 
   <div class="card" id="result">
-    <h2>2 · Pipeline result</h2>
-    <div>Document ID: <span id="docid" class="mono"></span></div>
-    <div class="steps" id="steps">
-      <span class="step" data-s="RECEIVED">RECEIVED</span>
-      <span class="step" data-s="EXTRACTED">EXTRACTED</span>
-      <span class="step" data-s="VALIDATED">VALIDATED</span>
-      <span class="step" data-s="POSTED">POSTED</span>
+    <h2>2 · Live pipeline</h2>
+    <div class="legend">
+      <span>Protocols:</span>
+      <span><b class="rest">REST</b> synchronous HTTP</span>
+      <span><b class="grpc">gRPC</b> synchronous binary</span>
+      <span><b class="kafka">Kafka</b> asynchronous queue</span>
     </div>
-    <div style="margin-bottom:12px">Status: <span id="status" class="pill">—</span>
+
+    <div class="flow" id="flow">
+      <div class="node" id="n-ingestion">
+        <div class="svc"><span class="dot"></span>Ingestion</div>
+        <div class="sub">receives upload, orchestrates</div>
+        <div class="db">ingestion_db</div>
+        <span class="t"></span><span class="mark"></span>
+      </div>
+      <div class="arrow grpc dim" id="a-extraction"><span class="proto">gRPC</span><span class="line">▶</span><span class="proto">Extract()</span></div>
+      <div class="node" id="n-extraction">
+        <div class="svc"><span class="dot"></span>Extraction</div>
+        <div class="sub">AI field extraction</div>
+        <div class="db">extraction_db</div>
+        <span class="t"></span><span class="mark"></span>
+      </div>
+      <div class="arrow rest dim" id="a-validation"><span class="proto">REST</span><span class="line">▶</span><span class="proto">/validate</span></div>
+      <div class="node" id="n-validation">
+        <div class="svc"><span class="dot"></span>Validation</div>
+        <div class="sub">business rules</div>
+        <div class="db">validation_db</div>
+        <span class="t"></span><span class="mark"></span>
+      </div>
+      <div class="arrow kafka dim" id="a-posting"><span class="proto">Kafka</span><span class="line">▶</span><span class="proto">doc.validated</span></div>
+      <div class="node" id="n-posting">
+        <div class="svc"><span class="dot"></span>Posting</div>
+        <div class="sub">writes final record</div>
+        <div class="db">posting_db</div>
+        <span class="t"></span><span class="mark"></span>
+      </div>
+    </div>
+
+    <div>Document ID: <span id="docid" class="mono"></span>
+      &nbsp;·&nbsp; Status: <span id="status" class="pill">—</span>
       <span id="err" class="muted"></span></div>
+
+    <div id="log"></div>
+
     <div id="postingWrap" style="display:none">
       <h2 style="margin-top:18px">3 · Posted record <span class="muted" style="font-weight:400">(written by the Kafka consumer)</span></h2>
       <table id="fields"><tbody></tbody></table>
@@ -91,62 +164,109 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const TERMINAL = ["VALIDATED", "VALIDATION_FAILED", "EXTRACTION_PENDING"];
+let t0 = 0;
+const _stamped = new Set();   // nodes whose final (done/fail) time is recorded
+const _logged  = new Set();   // log lines already emitted (emit once)
+
+const elapsed = () => ((performance.now() - t0) / 1000).toFixed(1) + "s";
+
+function log(msg, kind) {
+  const d = document.createElement("div");
+  if (kind) d.className = "l" + kind;
+  d.innerHTML = `<span class="muted">+${elapsed()}</span>  ${msg}`;
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+}
+function logOnce(key, msg, kind) { if (_logged.has(key)) return; _logged.add(key); log(msg, kind); }
+
+function node(name, state, stamp) {
+  const el = $("n-" + name);
+  el.className = "node" + (state ? " " + state : "");
+  if (stamp && !_stamped.has(name)) { el.querySelector(".t").textContent = "+" + elapsed(); _stamped.add(name); }
+}
+function arrow(name, on) { $("a-" + name).classList.toggle("dim", !on); }
+
+function resetFlow() {
+  _stamped.clear(); _logged.clear();
+  ["ingestion","extraction","validation","posting"].forEach(n => { node(n, ""); $("n-"+n).querySelector(".t").textContent = ""; });
+  ["extraction","validation","posting"].forEach(a => arrow(a, false));
+  $("log").innerHTML = ""; $("postingWrap").style.display = "none"; $("err").textContent = "";
+}
 
 function setStatus(s) {
-  const pill = $("status");
-  pill.textContent = s;
-  let color = "var(--muted)";
-  if (s === "VALIDATED") color = "var(--ok)";
-  else if (s === "VALIDATION_FAILED" || s === "EXTRACTION_PENDING") color = "var(--bad)";
-  else if (s === "EXTRACTED" || s === "RECEIVED") color = "var(--accent)";
-  pill.style.borderColor = color; pill.style.color = color;
+  const pill = $("status"); pill.textContent = s; let c = "var(--muted)";
+  if (s === "VALIDATED" || s === "POSTED") c = "var(--ok)";
+  else if (s === "VALIDATION_FAILED" || s === "EXTRACTION_PENDING") c = "var(--bad)";
+  else if (s === "EXTRACTED" || s === "RECEIVED") c = "var(--accent)";
+  pill.style.borderColor = c; pill.style.color = c;
+}
 
-  const order = ["RECEIVED","EXTRACTED","VALIDATED","POSTED"];
-  const reached = order.indexOf(s === "POSTED" ? "POSTED" : s);
-  document.querySelectorAll("#steps .step").forEach((el, i) => {
-    el.className = "step";
-    if (s === "VALIDATION_FAILED" || s === "EXTRACTION_PENDING") {
-      if (i <= 1) el.classList.add("done"); else if (i === 2) el.classList.add("bad");
-    } else if (reached >= 0 && i < reached) el.classList.add("done");
-    else if (i === reached) el.classList.add(s === "VALIDATED" ? "done" : "active");
-  });
+// Reflect the WHOLE pipeline deterministically for a given status, so no stage is
+// left mid-animation even when polling skips an intermediate state (e.g. RECEIVED→VALIDATED).
+function reconcile(status) {
+  setStatus(status);
+  node("ingestion", "done", true);
+
+  if (status === "EXTRACTION_PENDING") {
+    arrow("extraction", true); node("extraction", "fail", true);
+    logOnce("extfail", "Extraction unavailable → <b>circuit-breaker fallback</b> (EXTRACTION_PENDING)", "err");
+    return;
+  }
+
+  if (status === "RECEIVED") {
+    arrow("extraction", true); node("extraction", "active");
+    logOnce("extcall", "Calling extraction <b>gRPC Extract()</b> (behind circuit breaker) …");
+    return;
+  }
+
+  // Any status beyond RECEIVED means extraction succeeded.
+  arrow("extraction", true); node("extraction", "done", true);
+  logOnce("extok", "Extraction returned fields <b>(gRPC)</b>", "ok");
+  arrow("validation", true);
+
+  if (status === "EXTRACTED") {
+    node("validation", "active");
+    logOnce("valcall", "Calling validation <b>REST POST /validate</b> …");
+  } else if (status === "VALIDATION_FAILED") {
+    node("validation", "fail", true);
+    logOnce("valfail", "Validation <b>FAILED</b>: " + ($("err").textContent.replace(/^—\s*/, "") || "rules not met"), "err");
+  } else if (status === "VALIDATED" || status === "POSTED") {
+    node("validation", "done", true);
+    logOnce("valok", "Validation <b>PASSED</b>; published to <b>Kafka doc.validated</b>", "ok");
+    arrow("posting", true); node("posting", "active");
+    logOnce("postcall", "posting-service consuming from Kafka …");
+  }
 }
 
 async function poll(id) {
-  for (let i = 0; i < 20; i++) {
-    const r = await fetch(`/documents/${id}`);
-    const d = await r.json();
-    setStatus(d.status);
+  for (let i = 0; i < 25; i++) {
+    const d = await (await fetch(`/documents/${id}`)).json();
     $("err").textContent = d.errorMessage ? "— " + d.errorMessage : "";
-    if (TERMINAL.includes(d.status)) {
-      if (d.status === "VALIDATED") { setStatus("VALIDATED"); await showPosting(id); }
+    reconcile(d.status);
+    if (["VALIDATED","VALIDATION_FAILED","EXTRACTION_PENDING"].includes(d.status)) {
+      if (d.status === "VALIDATED") await showPosting(id);
       return;
     }
-    await new Promise(res => setTimeout(res, 1500));
+    await new Promise(r => setTimeout(r, 1200));
   }
 }
 
 async function showPosting(id) {
-  // posting is written asynchronously by the Kafka consumer — retry briefly
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 10; i++) {
     const r = await fetch(`/ui/posting/${id}`);
     if (r.ok) {
       const p = await r.json();
-      let payload = p.payload;
-      // payload is a map-ish string: {amount=.., vendor=.., ...}
-      const rows = String(payload).replace(/^\{|\}$/g, "").split(",")
-        .map(kv => kv.trim()).filter(Boolean)
+      const rows = String(p.payload).replace(/^\{|\}$/g, "").split(",").map(kv => kv.trim()).filter(Boolean)
         .map(kv => { const i = kv.indexOf("="); return [kv.slice(0,i), kv.slice(i+1)]; });
-      const body = $("fields").querySelector("tbody");
-      body.innerHTML = "<tr><th>Field</th><th>Value (extracted by AI)</th></tr>" +
+      $("fields").querySelector("tbody").innerHTML =
+        "<tr><th>Field</th><th>Value (extracted by AI)</th></tr>" +
         rows.map(([k,v]) => `<tr><td class="muted">${k}</td><td class="mono">${v}</td></tr>`).join("");
-      setStatus("POSTED");
-      $("postingWrap").style.display = "block";
+      node("posting", "done", true); logOnce("postok", "posting-service wrote the final record", "ok");
+      setStatus("POSTED"); $("postingWrap").style.display = "block";
       return;
     }
-    await new Promise(res => setTimeout(res, 1200));
+    await new Promise(r => setTimeout(r, 1200));
   }
+  logOnce("postlag", "Validated, but posting record not visible yet (consumer lag).", "err");
 }
 
 $("go").addEventListener("click", async () => {
@@ -155,22 +275,22 @@ $("go").addEventListener("click", async () => {
     const fd = new FormData();
     const file = $("file").files[0];
     const text = $("text").value.trim();
-    if (text) {
-      fd.append("file", new Blob([text], { type: "text/plain" }), "pasted.txt");
-    } else if (file) {
-      fd.append("file", file);
-    } else {
-      alert("Paste some text or choose a file first."); btn.disabled = false; return;
-    }
-    const r = await fetch("/documents", { method: "POST", body: fd });
-    const d = await r.json();
+    if (text) fd.append("file", new Blob([text], { type: "text/plain" }), "pasted.txt");
+    else if (file) fd.append("file", file);
+    else { alert("Paste some text or choose a file first."); btn.disabled = false; return; }
+
     $("result").style.display = "block";
-    $("postingWrap").style.display = "none";
+    resetFlow(); t0 = performance.now();
+    node("ingestion", "active");
+    log("<b>POST /documents</b> (REST) — uploading to ingestion …");
+
+    const d = await (await fetch("/documents", { method: "POST", body: fd })).json();
     $("docid").textContent = d.documentId;
-    setStatus(d.status || "RECEIVED");
+    logOnce("ingok", "Ingestion accepted the document", "ok");
+    reconcile(d.status || "RECEIVED");
     await poll(d.documentId);
   } catch (e) {
-    alert("Error: " + e.message);
+    log("Error: " + e.message, "err");
   } finally {
     btn.disabled = false;
   }
