@@ -1,24 +1,31 @@
-VENDOR   : TechSupplies Ltd.
-INVOICE# : INV-2026-00847
-DATE     : 2026-11-28
-DUE DATE : 2026-12-28
-CURRENCY : USD
+ACME SUPPLIES GMBH
+Industriestrasse 42, 69115 Heidelberg, Germany
+VAT: DE123456789
 
-BILL TO:
-  Aryan Kumar Singh
-  BITS Pilani WILP
-  Bangalore Campus
+INVOICE
 
-LINE ITEMS:
-  1. Cloud Infrastructure Services  - Qty: 1  - Unit Price: 2500.00  - Total: 2500.00
-  2. Developer Licenses x5          - Qty: 5  - Unit Price:  199.00  - Total:  995.00
-  3. Support & Maintenance          - Qty: 1  - Unit Price:  300.00  - Total:  300.00
+Invoice Number:   INV-2026-0001
+Invoice Date:     2026-11-20
+Due Date:         2026-12-20
 
-SUBTOTAL : 3795.00
-TAX (18%) :  683.10
-TOTAL DUE: 4478.10
+Bill To:
+  DocuMind AI Test Tenant
+  Procurement Department
+  Walldorf, Germany
 
-PAYMENT METHOD: Bank Transfer
-BANK: HDFC Bank, Account: 50200012345678, IFSC: HDFC0001234
+Purchase Order:   PO-88123
 
-NOTES: Please quote invoice number on payment. Net 30 terms apply.
+Line Items:
+  1x  Enterprise Support Plan (annual)        1000.00 EUR
+  5x  Developer Seat                            250.00 EUR
+  --------------------------------------------------------
+  Subtotal                                     1050.00 EUR
+  VAT (19%)                                      199.50 EUR
+  --------------------------------------------------------
+  Total Amount                                 1250.00 EUR
+
+Currency:         EUR
+Payment Terms:    Net 30
+IBAN:             DE89 3704 0044 0532 0130 00
+
+Thank you for your business.
