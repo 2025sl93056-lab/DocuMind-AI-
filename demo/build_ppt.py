@@ -116,7 +116,11 @@ text(s, 0.8, 3.7, 11.7, 2.4, [
     [("Core principle: resilience through fault isolation", 16, MUTED, False)],
     [("Scalable Services — Assignment 2", 16, MUTED, False)],
 ], space=10)
-text(s, 0.8, 6.5, 11.7, 0.6, [[("Team: M1 Ingestion · M2 Extraction/AI · M3 Validation+Messaging · M4 Platform/DevOps", 13, MUTED, False)]])
+text(s, 0.8, 6.0, 11.9, 1.35, [
+    [("Team", 13, ACCENT, True)],
+    [("Shruti Uttam Shelar (93096) — Ingestion & Resilience    ·    Subham Chandra (93056) — Extraction & AI", 12.5, MUTED, False)],
+    [("Vishist Dixit (93045) — Validation & Messaging    ·    Aryan Kumar Singh (93039) — Platform & DevOps", 12.5, MUTED, False)],
+], space=4)
 
 # ----------------------------------------------------------------- 2 PROBLEM
 s = slide(); header(s, "01 · Domain & Objective", "The problem we solve")
